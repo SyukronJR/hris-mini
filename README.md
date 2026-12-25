@@ -1,36 +1,91 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+<div align="center">
 
-## Getting Started
+# hris-mini
 
-First, run the development server:
+![Next.js](https://img.shields.io/badge/Next.js-16-000000?style=flat-square&logo=nextdotjs&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6?style=flat-square&logo=typescript&logoColor=white)
+![Prisma](https://img.shields.io/badge/Prisma-7-2D3748?style=flat-square&logo=prisma&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Neon-4169E1?style=flat-square&logo=postgresql&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white)
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+</div>
+
+Mini HRIS web application built with **Next.js (App Router)**, **TypeScript**, **Prisma**, and **Neon PostgreSQL** for WIB-based attendance tracking, effective leave balance calculation, and multi-role leave approvals.
+
+## Key Features
+
+- **Custom Cookie Authentication & RBAC**: HMAC-signed session cookies with role-based access for `EMPLOYEE`, `MANAGER`, and `HR_ADMIN` (`/login`, `/dashboard`).
+- **WIB Attendance Tracking**: Clock-in and clock-out endpoints (`POST /api/attendance`) with daily duplicate-entry guards and optional shift notes.
+- **Automated Effective Leave Calculation**: Computes working days excluding weekends and seeded holidays (`Holiday`), with atomic `pending` balance holds to prevent quota conflicts.
+- **Multi-Role Approval & Audit Flow**: Managers and HR Admins can approve or reject pending requests (`POST /api/leaves/[id]/decision`), releasing `pending` holds on rejection or moving days to `used` on approval.
+- **Seeded Demo Accounts**: Ready-to-test accounts via `prisma/seed.ts` (`hr@hris-mini.local`, `manager@hris-mini.local`, `staff@hris-mini.local`).
+
+## Tech Stack
+
+- **Framework & Language**: Next.js 16 (App Router), React, TypeScript
+- **Styling**: Tailwind CSS
+- **Database & ORM**: Neon PostgreSQL, Prisma (`pg` adapter), Zod validation
+- **Deployment**: Vercel
+
+## Folder Structure
+
+```text
+hris-mini/
+├── app/
+│   ├── api/
+│   │   ├── auth/         # Login, logout, and session handlers
+│   │   ├── attendance/   # Clock-in / clock-out endpoint
+│   │   └── leaves/       # Leave submission, listing, and approval decisions
+│   ├── dashboard/        # Protected HRIS workspace entry
+│   └── login/            # Portal sign-in page
+├── components/
+│   └── HrisWorkspace.tsx # Attendance, leave balance, form, and approval table UI
+├── lib/                  # Auth helpers, Prisma client, and leave calculation logic
+├── prisma/
+│   ├── schema.prisma     # User, Attendance, LeaveType, LeaveBalance, LeaveRequest, Holiday
+│   └── seed.ts           # Idempotent seed script
+└── package.json
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Local Setup
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+1. **Install dependencies**:
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+   ```bash
+   npm install
+   ```
 
-## Learn More
+2. **Configure environment variables** in `.env` / `.env.local`:
 
-To learn more about Next.js, take a look at the following resources:
+   ```env
+   DATABASE_URL="postgresql://..."
+   DIRECT_URL="postgresql://..."
+   AUTH_SECRET="replace-with-a-strong-random-secret"
+   ```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+3. **Generate Prisma client, push schema, and seed data**:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+   ```bash
+   npx prisma generate
+   npx prisma db push
+   npx tsx prisma/seed.ts
+   ```
 
-## Deploy on Vercel
+4. **Run the development server**:
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+   ```bash
+   npm run dev
+   ```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+5. **Open** `http://localhost:3000/login` and sign in with the seeded accounts (`Password123!`).
+
+## Production Build & Deploy
+
+```bash
+npm run build
+npx vercel --prod
+```
+
+## Author
+
+Developed by **Muhammad Syukron** ([GitHub: SyukronJR](https://github.com/SyukronJR)).
