@@ -2,10 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { getSession, requireRole } from "@/lib/auth";
-import {
-  LeaveServiceError,
-  submitLeaveRequest,
-} from "@/services/leave.service";
+import { LeaveServiceError, submitLeaveRequest } from "@/lib/leave.service";
 import { Role } from "@/app/generated/prisma/client";
 
 const createLeaveSchema = z.object({

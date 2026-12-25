@@ -4,9 +4,16 @@ import {
   Role,
   AttendanceStatus,
 } from "../app/generated/prisma/client";
+import { PrismaPg } from "@prisma/adapter-pg";
 import crypto from "crypto";
 
-const prisma = new PrismaClient();
+const connectionString = process.env.DATABASE_URL;
+if (!connectionString) {
+  throw new Error("DATABASE_URL wajib diisi di .env.");
+}
+
+const adapter = new PrismaPg({ connectionString });
+const prisma = new PrismaClient({ adapter });
 
 function hashPassword(plain: string): string {
   return crypto.createHash("sha256").update(plain).digest("hex");

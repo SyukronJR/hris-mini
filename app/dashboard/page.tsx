@@ -1,12 +1,12 @@
+// app/dashboard/page.tsx
+import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { Role } from "@/app/generated/prisma/client";
 import { HrisWorkspace } from "@/components/HrisWorkspace";
 
-export const dynamic = "force-dynamic";
-
-export default async function DashboardPage() {
+async function DashboardContent() {
   const session = await getSession();
   if (!session) {
     redirect("/login");
@@ -66,5 +66,19 @@ export default async function DashboardPage() {
       balances={balances}
       initialLeaves={serializedLeaves}
     />
+  );
+}
+
+export default function DashboardPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-[#F5F7F6] flex items-center justify-center text-sm text-slate-600">
+          Memuat workspace HRIS Mini...
+        </div>
+      }
+    >
+      <DashboardContent />
+    </Suspense>
   );
 }
