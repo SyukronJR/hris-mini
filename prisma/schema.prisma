@@ -1,0 +1,161 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../app/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  EMPLOYEE
+  MANAGER
+  HR_ADMIN
+}
+
+enum AttendanceStatus {
+  ON_TIME
+  LATE
+  ABSENT
+}
+
+enum LeaveRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+enum AuditAction {
+  LEAVE_SUBMITTED
+  LEAVE_APPROVED
+  LEAVE_REJECTED
+  LEAVE_CANCELLED
+  BALANCE_ADJUSTED
+}
+
+model Department {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  users     User[]
+  createdAt DateTime @default(now())
+}
+
+model Shift {
+  id           String   @id @default(cuid())
+  name         String   @unique
+  startTime    String
+  endTime      String
+  graceMinutes Int      @default(15)
+  users        User[]
+}
+
+model User {
+  id           String      @id @default(cuid())
+  name         String
+  email        String      @unique
+  passwordHash String
+  role         Role        @default(EMPLOYEE)
+  isActive     Boolean     @default(true)
+  departmentId String?
+  department   Department? @relation(fields: [departmentId], references: [id])
+  shiftId      String?
+  shift        Shift?      @relation(fields: [shiftId], references: [id])
+  managerId    String?
+  manager      User?       @relation("ManagerSubordinates", fields: [managerId], references: [id])
+  subordinates User[]      @relation("ManagerSubordinates")
+
+  attendances   Attendance[]
+  leaveBalances LeaveBalance[]
+  leaveRequests LeaveRequest[] @relation("EmployeeLeaves")
+  decidedLeaves LeaveRequest[] @relation("DecidedLeaves")
+  auditLogs     AuditLog[]     @relation("AuditActor")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Holiday {
+  id        String   @id @default(cuid())
+  date      DateTime @unique @db.Date
+  name      String
+  createdAt DateTime @default(now())
+}
+
+model Attendance {
+  id         String           @id @default(cuid())
+  userId     String
+  user       User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date       DateTime         @db.Date
+  clockInAt  DateTime?
+  clockOutAt DateTime?
+  status     AttendanceStatus @default(ABSENT)
+  notes      String?
+  createdAt  DateTime         @default(now())
+  updatedAt  DateTime         @updatedAt
+
+  @@unique([userId, date])
+  @@index([date, status])
+}
+
+model LeaveType {
+  id           String         @id @default(cuid())
+  code         String         @unique
+  name         String
+  defaultQuota Int            @default(12)
+  deductsQuota Boolean        @default(true)
+  balances     LeaveBalance[]
+  requests     LeaveRequest[]
+}
+
+model LeaveBalance {
+  id          String    @id @default(cuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  leaveTypeId String
+  leaveType   LeaveType @relation(fields: [leaveTypeId], references: [id])
+  year        Int
+  allocated   Int
+  used        Int       @default(0)
+  pending     Int       @default(0)
+  carryOver   Int       @default(0)
+
+  @@unique([userId, leaveTypeId, year])
+}
+
+model LeaveRequest {
+  id           String             @id @default(cuid())
+  userId       String
+  user         User               @relation("EmployeeLeaves", fields: [userId], references: [id], onDelete: Cascade)
+  leaveTypeId  String
+  leaveType    LeaveType          @relation(fields: [leaveTypeId], references: [id])
+  startDate    DateTime           @db.Date
+  endDate      DateTime           @db.Date
+  daysCount    Int
+  reason       String
+  status       LeaveRequestStatus @default(PENDING)
+  decidedById  String?
+  decidedBy    User?              @relation("DecidedLeaves", fields: [decidedById], references: [id])
+  decidedAt    DateTime?
+  rejectReason String?
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+
+  @@index([userId, status])
+  @@index([status, startDate])
+}
+
+model AuditLog {
+  id         String      @id @default(cuid())
+  actorId    String
+  actor      User        @relation("AuditActor", fields: [actorId], references: [id])
+  action     AuditAction
+  entityType String
+  entityId   String
+  beforeJson Json?
+  afterJson  Json?
+  note       String?
+  createdAt  DateTime    @default(now())
+
+  @@index([entityType, entityId])
+}
